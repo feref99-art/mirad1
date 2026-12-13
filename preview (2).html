@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة التحكم</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    background: #0d0d0d; color: #fff; padding: 14px;
+    min-height: 100vh;
+  }
+  h1 {
+    font-size: 22px; color: #d4af37; text-align: center;
+    margin-bottom: 14px; padding-bottom: 10px;
+    border-bottom: 2px solid #d4af37;
+  }
+  .top-buttons {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    margin-bottom: 14px;
+  }
+  button, .btn-label {
+    padding: 12px; border: none; border-radius: 10px;
+    font-size: 15px; font-weight: bold; cursor: pointer;
+    transition: transform .1s;
+    font-family: inherit;
+    text-align: center;
+    display: block;
+  }
+  button:active, .btn-label:active { transform: scale(.96); }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  .gold { background: #d4af37; color: #000; }
+  .green { background: #27ae60; color: #fff; }
+  .red { background: #c0392b; color: #fff; }
+  .dark { background: #333; color: #fff; }
+  .blue { background: #2980b9; color: #fff; }
+  .purple { background: #8e44ad; color: #fff; }
+
+  .selector-wrap {
+    background: #1a1a1a; border: 1px solid #333;
+    border-radius: 12px; padding: 14px; margin-bottom: 14px;
+  }
+  .selector-wrap label {
+    display: block; font-size: 13px; color: #9fb3c8;
+    margin-bottom: 8px; font-weight: bold;
+  }
+  select {
+    width: 100%; padding: 12px; border-radius: 10px;
+    border: 2px solid #d4af37; background: #222; color: #fff;
+    font-size: 15px; font-weight: bold; font-family: inherit;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23d4af37'%3e%3cpath d='M7 10l5 5 5-5z'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: left 12px center;
+    background-size: 22px;
+    padding-left: 40px;
+  }
+  select:focus { outline: none; border-color: #e6c65c; }
+  select option { background: #222; color: #fff; padding: 10px; }
+
+  .editor {
+    background: #1a1a1a; border: 1px solid #333;
+    border-radius: 12px; padding: 14px; margin-bottom: 14px;
+  }
+  .editor h2 {
+    font-size: 15px; color: #d4af37; margin-bottom: 12px;
+  }
+  label {
+    display: block; font-size: 12px; color: #9fb3c8;
+    margin: 8px 0 4px;
+  }
+  input[type="text"] {
+    width: 100%; padding: 10px; border-radius: 8px;
+    border: 1px solid #444; background: #222; color: #fff;
+    font-size: 14px; font-family: inherit;
+  }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  .preview {
+    background: #000; border: 3px solid #d4af37;
+    border-radius: 12px; overflow: hidden; margin-top: 10px;
+  }
+  .preview .p-img-wrap {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background: #111;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .preview .p-img-wrap img {
+    width: 100%; height: 100%;
+    object-fit: cover; object-position: center; display: block;
+  }
+  .preview .p-body { padding: 10px 12px 12px; }
+  .preview .p-title {
+    color: #d4af37; font-weight: bold; font-size: 15px; margin-bottom: 6px;
+  }
+  .preview .p-line {
+    display: flex; justify-content: space-between;
+    font-size: 12px; padding: 3px 0;
+    border-bottom: 1px solid rgba(212,175,55,.2);
+  }
+  .preview .p-line span:first-child { color: #d4af37; }
+  .preview .p-line span:last-child { color: #fff; }
+  .preview .p-price {
+    margin-top: 8px; text-align: center;
+    background: rgba(212,175,55,.12); color: #d4af37;
+    padding: 8px; border-radius: 8px; font-weight: bold; font-size: 14px;
+  }
+
+  .empty-msg {
+    display: none;
+    text-align: center; padding: 30px 10px;
+    color: #9fb3c8; font-size: 14px;
+  }
+  .empty-msg.show { display: block; }
+
+  .code-box {
+    background: #111; border: 1px solid #333; border-radius: 10px;
+    padding: 10px; margin-top: 10px;
+    font-family: monospace; font-size: 11px;
+    color: #9fb3c8; max-height: 300px; overflow: auto;
+    white-space: pre-wrap; word-break: break-all;
+    display: none; user-select: text; -webkit-user-select: text;
+  }
+
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #d4af37; color: #000; padding: 10px 20px;
+    border-radius: 20px; font-weight: bold; opacity: 0;
+    transition: opacity .3s; pointer-events: none; z-index: 999;
+    font-size: 14px; max-width: 90%; text-align: center;
+  }
+  .toast.show { opacity: 1; }
+
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.75);
+    display: none; align-items: center; justify-content: center;
+    z-index: 1000; padding: 20px;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal-box {
+    background: #1a1a1a; border: 2px solid #d4af37;
+    border-radius: 16px; padding: 20px; max-width: 360px; width: 100%;
+    text-align: center;
+  }
+  .modal-box h3 {
+    color: #d4af37; font-size: 18px; margin-bottom: 10px;
+  }
+  .modal-box p {
+    color: #fff; font-size: 14px; margin-bottom: 18px; line-height: 1.5;
+  }
+  .modal-box .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  .modal-box textarea {
+    width: 100%; height: 120px; padding: 10px;
+    border-radius: 8px; border: 1px solid #444;
+    background: #111; color: #fff; font-family: monospace;
+    font-size: 11px; resize: vertical; margin-bottom: 12px;
+  }
+
+  .img-upload-row {
+    display: flex; gap: 8px; margin-top: 6px;
+  }
+  .img-status {
+    font-size: 11px; color: #9fb3c8;
+    margin-top: 6px; text-align: center;
+    min-height: 14px;
+  }
+  .storage-info {
+    font-size: 10px; color: #666;
+    text-align: center; margin-top: 6px;
+  }
+
+  .file-label {
+    display: block;
+    text-align: center;
+    padding: 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 15px;
+    background: #d4af37;
+    color: #000;
+    margin-top: 6px;
+    transition: transform .1s;
+    user-select: none;
+  }
+  .file-label:active { transform: scale(.97); }
+
+  .paste-zone {
+    text-align: center;
+    color: #9fb3c8;
+    font-size: 12px;
+    margin: 10px 0 6px;
+    position: relative;
+  }
+  .paste-zone::before, .paste-zone::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 30%;
+    height: 1px;
+    background: #333;
+  }
+  .paste-zone::before { right: 0; }
+  .paste-zone::after { left: 0; }
+
+  .paste-area {
+    border: 2px dashed #444;
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+    color: #9fb3c8;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .paste-area:hover, .paste-area.drag-over {
+    border-color: #d4af37;
+    color: #d4af37;
+    background: rgba(212,175,55,.05);
+  }
+
+  .hidden-input {
+    position: absolute;
+    left: -9999px;
+    width: 1px; height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<h1>🎛️ لوحة التحكم</h1>
+
+<div class="top-buttons">
+  <button class="green" onclick="addCard()">➕ إضافة بطاقة</button>
+  <button class="gold" onclick="generateCode()">📄 توليد كود البث</button>
+</div>
+
+<div class="top-buttons">
+  <button class="blue" onclick="exportData()">📤 تصدير البيانات</button>
+  <label for="importFile" class="btn-label blue" style="margin:0;">📥 استيراد البيانات</label>
+</div>
+
+<div class="top-buttons" style="grid-template-columns:1fr; margin-top:-6px;">
+  <button class="dark" onclick="openImportPasteModal()">📋 استيراد بلصق النص</button>
+</div>
+
+<input type="file" id="importFile" accept=".json,application/json" onchange="importData(event)" class="hidden-input">
+
+<div class="selector-wrap">
+  <label>📋 اختر البطاقة للتعديل</label>
+  <select id="cardSelect" onchange="onSelectChange(this.value)"></select>
+  <div class="empty-msg" id="emptyMsg">لا توجد بطاقات.</div>
+</div>
+
+<div class="editor" id="editorBox">
+  <h2>✏️ تحرير البطاقة</h2>
+
+  <label>العنوان</label>
+  <input type="text" id="f-title" oninput="preview()">
+
+  <div class="row2">
+    <div><label>الموقع</label><input type="text" id="f-location" oninput="preview()"></div>
+    <div><label>المقاطعة</label><input type="text" id="f-district" oninput="preview()"></div>
+    <div><label>رقم القطعة</label><input type="text" id="f-parcel" oninput="preview()"></div>
+    <div><label>المساحة</label><input type="text" id="f-area" oninput="preview()"></div>
+    <div><label>الواجهة</label><input type="text" id="f-frontage" oninput="preview()"></div>
+    <div><label>النزال</label><input type="text" id="f-dispute" oninput="preview()"></div>
+  </div>
+
+  <label>الحالة</label>
+  <input type="text" id="f-status" oninput="preview()">
+
+  <label>السعر</label>
+  <input type="text" id="f-price" oninput="preview()">
+
+  <label>🖼 صورة العقار</label>
+  <input type="text" id="f-image-url" placeholder="https://... رابط الصورة" oninput="onUrlInput()" style="margin-bottom:8px;">
+
+  <div class="paste-zone">أو ارفع من الجهاز</div>
+  <label for="f-image-file" class="file-label">📷 اضغط لاختيار صورة من الجهاز</label>
+  <input type="file" id="f-image-file" accept="image/jpeg,image/png,image/webp,image/*" onchange="handleImageUpload(event)" class="hidden-input">
+
+  <div class="paste-zone">أو</div>
+  <div class="paste-area" id="pasteArea" onclick="focusForPaste()">
+    📋 الصق صورة بـ Ctrl+V أو اسحبها هنا
+  </div>
+
+  <div class="img-upload-row" id="imgActions" style="display:none;">
+    <button class="dark" style="flex:1" type="button" onclick="clearImage()">✖ إزالة الصورة</button>
+  </div>
+
+  <input type="hidden" id="f-image">
+  <div class="img-status" id="imgStatus"></div>
+  <div class="storage-info" id="storageInfo"></div>
+
+  <div style="display:flex; gap:8px; margin-top:12px;">
+    <button class="gold" style="flex:1" onclick="saveCard()">💾 حفظ</button>
+    <button class="red" style="flex:1" onclick="requestDelete()">🗑 حذف</button>
+  </div>
+
+  <div class="preview">
+    <div class="p-img-wrap"><img id="p-img" src="" alt=""></div>
+    <div class="p-body">
+      <div class="p-title" id="p-title">—</div>
+      <div class="p-line"><span>الموقع</span><span id="p-location">—</span></div>
+      <div class="p-line"><span>المقاطعة</span><span id="p-district">—</span></div>
+      <div class="p-line"><span>رقم القطعة</span><span id="p-parcel">—</span></div>
+      <div class="p-line"><span>المساحة</span><span id="p-area">—</span></div>
+      <div class="p-line"><span>الواجهة</span><span id="p-frontage">—</span></div>
+      <div class="p-line"><span>النزال</span><span id="p-dispute">—</span></div>
+      <div class="p-price" id="p-price">—</div>
+    </div>
+  </div>
+</div>
+
+<button class="gold" style="width:100%" onclick="generateCode()">📄 توليد كود البث الكامل</button>
+<div class="code-box" id="codeBox"></div>
+
+<div id="codeActions" style="display:none; margin-top:10px;">
+  <button class="purple" style="width:100%; margin-bottom:8px;" onclick="openPreviewWindow()">👁️ معاينة الكود النهائي (في نافذة جديدة)</button>
+  <button class="gold" style="width:100%; margin-bottom:8px;" onclick="copyCode()">📋 نسخ كود البث</button>
+  <button class="dark" style="width:100%;" onclick="selectAllCode()">🔍 تحديد الكل (نسخ يدوي)</button>
+</div>
+
+<!-- Modal حذف -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal-box">
+    <h3>تأكيد الحذف</h3>
+    <p id="deleteMsg">هل تريد حذف هذه البطاقة؟</p>
+    <div class="btns">
+      <button class="dark" onclick="closeDeleteModal()">إلغاء</button>
+      <button class="red" onclick="confirmDelete()">حذف</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal استيراد بلصق -->
+<div class="modal-overlay" id="pasteImportModal">
+  <div class="modal-box" style="max-width:420px;">
+    <h3>📋 استيراد بلصق النص</h3>
+    <p>الصق محتوى ملف JSON كاملاً في المربع أدناه</p>
+    <textarea id="pasteImportText" placeholder='[{"title":"...","image":"..."}]'></textarea>
+    <div class="btns">
+      <button class="dark" onclick="closeImportPasteModal()">إلغاء</button>
+      <button class="blue" onclick="confirmImportPaste()">استيراد</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ====== البيانات الافتراضية ====== */
+const DEFAULT = [
+  { title:"أرض سكنية – طابو صرف", location:"بغداد / حي الجامعة", district:"مقاطعة 12 / الجامعة", parcel:"قطعة 245", area:"250 م²", frontage:"واجهة 10 م", dispute:"لا يوجد نزاع", status:"مهملة – قابلة للتأهيل", price:"قابل للتفاوض", image:"https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1080" },
+  { title:"عقار قديم – طابو ورثة", location:"بغداد / الكرادة", district:"مقاطعة 8 / الكرادة", parcel:"قطعة 118", area:"180 م²", frontage:"واجهة 8 م", dispute:"نزاع إرث", status:"متجاوز جزئيًا", price:"للاستشارة", image:"https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=1080" },
+  { title:"أرض فضاء – طابو سكني", location:"بابل / الحلة", district:"مقاطعة 5 / الحلة", parcel:"قطعة 302", area:"300 م²", frontage:"واجهة 12 م", dispute:"لا يوجد نزاع", status:"جاهزة للاستثمار", price:"قابل للتفاوض", image:"https://images.unsplash.com/photo-1460317442991-0ec209397118?w=1080" }
+];
+
+let data = [];
+let active = 0;
+let finalCode = "";
+
+/* ====== تحميل وحفظ ====== */
+function loadData(){
+  try {
+    const s = localStorage.getItem('cards_data');
+    if (!s) return JSON.parse(JSON.stringify(DEFAULT));
+    const arr = JSON.parse(s);
+    if (!Array.isArray(arr)) return JSON.parse(JSON.stringify(DEFAULT));
+    return arr;
+  } catch(e) {
+    try { localStorage.removeItem('cards_data'); } catch(_){}
+    return JSON.parse(JSON.stringify(DEFAULT));
+  }
+}
+
+function saveData(){
+  try {
+    const json = JSON.stringify(data);
+    if (json.length > 4.5 * 1024 * 1024) { toast('⚠️ البيانات كبيرة جداً'); return false; }
+    localStorage.setItem('cards_data', json);
+    updateStorageInfo();
+    return true;
+  } catch(e) {
+    if (e.name === 'QuotaExceededError' || e.code === 22) { toast('⚠️ الذاكرة ممتلئة!'); return false; }
+    return false;
+  }
+}
+
+function updateStorageInfo(){
+  try {
+    const total = data.reduce((sum, c) => sum + (c.image ? c.image.length : 0), 0);
+    const kb = Math.round(total / 1024);
+    const el = document.getElementById('storageInfo');
+    if (el) el.textContent = kb > 0 ? ('💾 حجم الصور: ' + kb + ' KB / ~4500 KB') : '';
+  } catch(e) {}
+}
+
+/* ====== التصدير والاستيراد ====== */
+function exportData(){
+  try {
+    const json = JSON.stringify(data, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'cards-backup-' + new Date().toISOString().slice(0,10) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('📤 تم تصدير ' + data.length + ' بطاقة');
+  } catch(e) { toast('❌ فشل التصدير'); }
+}
+
+function importData(event){
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e){
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (!Array.isArray(imported)) { toast('❌ ملف غير صالح'); return; }
+      applyImport(imported);
+    } catch(err) { toast('❌ فشل قراءة الملف'); }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+function openImportPasteModal(){
+  document.getElementById('pasteImportText').value = '';
+  document.getElementById('pasteImportModal').classList.add('show');
+}
+function closeImportPasteModal(){ document.getElementById('pasteImportModal').classList.remove('show'); }
+function confirmImportPaste(){
+  const txt = document.getElementById('pasteImportText').value.trim();
+  if (!txt) { toast('⚠️ النص فارغ'); return; }
+  try {
+    const imported = JSON.parse(txt);
+    if (!Array.isArray(imported)) { toast('❌ نص غير صالح'); return; }
+    closeImportPasteModal();
+    applyImport(imported);
+  } catch(e) { toast('❌ نص JSON غير صالح'); }
+}
+
+function applyImport(imported){
+  const replace = confirm('تم العثور على ' + imported.length + ' بطاقة.\n\nموافق = استبدال كامل\nإلغاء = دمج');
+  if (replace) { data = imported; active = 0; }
+  else { data = data.concat(imported); active = data.length - imported.length; }
+  saveData(); renderSelect();
+  if (data.length > 0) { loadEditor(data[active]); preview(); }
+  toast('📥 تم الاستيراد — العدد: ' + data.length);
+}
+
+/* ====== معالجة الصورة ====== */
+function processImageFile(file){
+  if (!file) return;
+  if (!file.type.startsWith('image/')) { toast('❌ الملف ليس صورة'); return; }
+  if (file.size > 6 * 1024 * 1024) { toast('⚠️ الحد 6MB'); return; }
+
+  const status = document.getElementById('imgStatus');
+  status.textContent = '⏳ جاري المعالجة...';
+
+  setTimeout(() => {
+    const reader = new FileReader();
+    reader.onload = function(e){
+      compressImage(e.target.result, 800, 0.75, function(compressed){
+        if (!compressed) { status.textContent = '❌ فشل'; return; }
+        document.getElementById('f-image').value = compressed;
+        document.getElementById('f-image-url').value = '';
+        status.textContent = '✅ صورة (' + Math.round(compressed.length / 1024) + ' KB)';
+        document.getElementById('imgActions').style.display = 'block';
+        preview();
+      });
+    };
+    reader.readAsDataURL(file);
+  }, 50);
+}
+
+function handleImageUpload(event){
+  const file = event.target.files[0];
+  if (file) processImageFile(file);
+  event.target.value = '';
+}
+
+function compressImage(dataUrl, maxSize, quality, callback){
+  const img = new Image();
+  img.onload = function(){
+    let w = img.width, h = img.height;
+    if (w <= maxSize && h <= maxSize && dataUrl.length < 400000) { callback(dataUrl); return; }
+    if (w > h) { h = Math.round(h * maxSize / w); w = maxSize; }
+    else { w = Math.round(w * maxSize / h); h = maxSize; }
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d', { alpha: false });
+    ctx.drawImage(img, 0, 0, w, h);
+    try { callback(canvas.toDataURL('image/jpeg', quality)); }
+    catch(err) { callback(dataUrl); }
+  };
+  img.onerror = () => callback(null);
+  img.src = dataUrl;
+}
+
+function clearImage(){
+  document.getElementById('f-image').value = '';
+  document.getElementById('f-image-url').value = '';
+  document.getElementById('imgStatus').textContent = '';
+  document.getElementById('imgActions').style.display = 'none';
+  preview();
+}
+
+function onUrlInput(){
+  const url = document.getElementById('f-image-url').value.trim();
+  document.getElementById('f-image').value = url;
+  document.getElementById('imgStatus').textContent = url ? '🔗 رابط خارجي' : '';
+  document.getElementById('imgActions').style.display = url ? 'block' : 'none';
+  preview();
+}
+
+document.addEventListener('paste', (e) => {
+  const items = e.clipboardData && e.clipboardData.items;
+  if (!items) return;
+  for (const item of items) {
+    if (item.type.startsWith('image/')) {
+      const file = item.getAsFile();
+      if (file) { e.preventDefault(); processImageFile(file); }
+      break;
+    }
+  }
+});
+
+function focusForPaste(){ toast('📋 اضغط Ctrl+V'); }
+
+const pasteArea = document.getElementById('pasteArea');
+['dragenter','dragover'].forEach(ev => pasteArea.addEventListener(ev, (e) => { e.preventDefault(); pasteArea.classList.add('drag-over'); }));
+['dragleave','drop'].forEach(ev => pasteArea.addEventListener(ev, (e) => { e.preventDefault(); pasteArea.classList.remove('drag-over'); }));
+pasteArea.addEventListener('drop', (e) => {
+  const files = e.dataTransfer && e.dataTransfer.files;
+  if (files && files.length > 0) processImageFile(files[0]);
+});
+
+/* ====== التهيئة ====== */
+data = loadData();
+if (data.length === 0) { data = JSON.parse(JSON.stringify(DEFAULT)); saveData(); }
+
+function renderSelect(){
+  const sel = document.getElementById('cardSelect');
+  sel.innerHTML = '';
+  if (data.length === 0) {
+    const opt = document.createElement('option');
+    opt.value = ''; opt.textContent = '— لا توجد بطاقات —';
+    sel.appendChild(opt);
+    sel.disabled = true;
+    document.getElementById('emptyMsg').classList.add('show');
+    document.getElementById('editorBox').style.display = 'none';
+    return;
+  }
+  sel.disabled = false;
+  document.getElementById('emptyMsg').classList.remove('show');
+  document.getElementById('editorBox').style.display = 'block';
+  data.forEach((item, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = (i + 1) + ' — ' + (item.title || 'بدون عنوان');
+    sel.appendChild(opt);
+  });
+  if (active >= data.length) active = data.length - 1;
+  if (active < 0) active = 0;
+  sel.value = String(active);
+}
+
+function onSelectChange(val){
+  const n = parseInt(val, 10);
+  if (isNaN(n) || n < 0 || n >= data.length) return;
+  active = n;
+  loadEditor(data[active]);
+  preview();
+}
+
+function loadEditor(d){
+  if (!d) return;
+  document.getElementById('f-title').value = d.title || '';
+  document.getElementById('f-location').value = d.location || '';
+  document.getElementById('f-district').value = d.district || '';
+  document.getElementById('f-parcel').value = d.parcel || '';
+  document.getElementById('f-area').value = d.area || '';
+  document.getElementById('f-frontage').value = d.frontage || '';
+  document.getElementById('f-dispute').value = d.dispute || '';
+  document.getElementById('f-status').value = d.status || '';
+  document.getElementById('f-price').value = d.price || '';
+  document.getElementById('f-image').value = d.image || '';
+
+  const isBase64 = d.image && d.image.startsWith('data:');
+  document.getElementById('f-image-url').value = isBase64 ? '' : (d.image || '');
+
+  const status = document.getElementById('imgStatus');
+  const actions = document.getElementById('imgActions');
+  if (d.image) {
+    status.textContent = isBase64 ? '🖼 صورة مرفوعة' : '🔗 رابط خارجي';
+    actions.style.display = 'block';
+  } else {
+    status.textContent = '';
+    actions.style.display = 'none';
+  }
+  updateStorageInfo();
+}
+
+function preview(){
+  document.getElementById('p-title').textContent = document.getElementById('f-title').value || '—';
+  document.getElementById('p-location').textContent = document.getElementById('f-location').value || '—';
+  document.getElementById('p-district').textContent = document.getElementById('f-district').value || '—';
+  document.getElementById('p-parcel').textContent = document.getElementById('f-parcel').value || '—';
+  document.getElementById('p-area').textContent = document.getElementById('f-area').value || '—';
+  document.getElementById('p-frontage').textContent = document.getElementById('f-frontage').value || '—';
+  document.getElementById('p-dispute').textContent = document.getElementById('f-dispute').value || '—';
+  document.getElementById('p-price').textContent = document.getElementById('f-price').value || '—';
+  document.getElementById('p-img').src = document.getElementById('f-image').value || '';
+}
+
+function saveCard(){
+  if (data.length === 0) return;
+  if (active < 0 || active >= data.length) active = 0;
+  data[active] = {
+    title: document.getElementById('f-title').value || '',
+    location: document.getElementById('f-location').value || '',
+    district: document.getElementById('f-district').value || '',
+    parcel: document.getElementById('f-parcel').value || '',
+    area: document.getElementById('f-area').value || '',
+    frontage: document.getElementById('f-frontage').value || '',
+    dispute: document.getElementById('f-dispute').value || '',
+    status: document.getElementById('f-status').value || '',
+    price: document.getElementById('f-price').value || '',
+    image: document.getElementById('f-image').value || ''
+  };
+  if (saveData()) { renderSelect(); toast('✅ تم الحفظ'); }
+}
+
+function addCard(){
+  data.push({ title:'بطاقة جديدة', location:'', district:'', parcel:'', area:'', frontage:'', dispute:'', status:'', price:'', image:'' });
+  active = data.length - 1;
+  saveData(); renderSelect(); loadEditor(data[active]); preview();
+  toast('➕ العدد: ' + data.length);
+}
+
+function requestDelete(){
+  if (data.length === 0) return;
+  document.getElementById('deleteMsg').textContent = 'حذف: "' + (data[active].title || 'بدون عنوان') + '" ؟';
+  document.getElementById('deleteModal').classList.add('show');
+}
+function closeDeleteModal(){ document.getElementById('deleteModal').classList.remove('show'); }
+
+function confirmDelete(){
+  closeDeleteModal();
+  if (data.length === 0) return;
+  data.splice(active, 1);
+  if (data.length === 0) active = 0;
+  else if (active >= data.length) active = data.length - 1;
+  saveData(); renderSelect();
+  if (data.length > 0) { loadEditor(data[active]); preview(); }
+  else {
+    ['f-title','f-location','f-district','f-parcel','f-area','f-frontage','f-dispute','f-status','f-price','f-image','f-image-url'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('imgStatus').textContent = '';
+    document.getElementById('imgActions').style.display = 'none';
+    preview();
+  }
+  toast('🗑 المتبقي: ' + data.length);
+}
+
+/* ====== توليد الكود النهائي ====== */
+function generateCode(){
+  if (data.length === 0) { toast('⚠️'); return; }
+  
+  const json = JSON.stringify(data, null, 2);
+  
+  finalCode = `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1080, initial-scale=0.5, maximum-scale=1.0, user-scalable=no">
+<title>عرض العقارات</title>
+<style>
+  html,body{margin:0;padding:0;width:100%;height:100%;background:transparent!important;overflow:hidden;font-family:"Segoe UI",Tahoma,Arial,sans-serif;touch-action:none;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;}
+  #scaler{position:absolute;top:0;left:0;width:1080px;height:1920px;transform-origin:top left;}
+  #stage{position:relative;width:1080px;height:1920px;background:transparent;overflow:hidden;perspective:1600px;}
+  #card{position:absolute;bottom:120px;right:50px;left:50px;height:auto;min-height:1100px;max-height:1750px;background:#000;border:4px solid #d4af37;border-radius:28px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.6);opacity:1;transform:rotateX(0deg);will-change:transform,opacity,box-shadow;transform-style:preserve-3d;backface-visibility:hidden;display:flex;flex-direction:column;}
+  #card.flip-out{animation:flipOut .7s ease-in forwards;}
+  #card.flip-in{animation:flipIn .9s cubic-bezier(.22,1,.36,1) forwards;}
+  @keyframes flipOut{0%{opacity:1;transform:rotateX(0)}100%{opacity:0;transform:rotateX(90deg)}}
+  @keyframes flipIn{0%{opacity:0;transform:rotateX(-90deg)}60%{opacity:1;transform:rotateX(10deg)}100%{opacity:1;transform:rotateX(0)}}
+  #card.glow{animation:glowPulse 2.6s ease-in-out forwards;}
+  @keyframes glowPulse{0%{box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 0 0 rgba(212,175,55,0)}30%{box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 60px 8px rgba(212,175,55,.75),0 0 120px 24px rgba(212,175,55,.35)}100%{box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 25px 0 rgba(212,175,55,.15)}}
+  .image-box{width:100%;aspect-ratio:1/1;flex-shrink:0;border-bottom:3px solid #d4af37;background:#111;overflow:hidden;position:relative;}
+  .image-box img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;}
+  .badge{position:absolute;top:20px;right:20px;background:#d4af37;color:#000;padding:10px 28px;border-radius:30px;font-size:30px;font-weight:800;z-index:5;}
+  .body{padding:24px 36px 32px;color:#fff;flex:1;display:flex;flex-direction:column;gap:4px;}
+  .title{font-size:48px;font-weight:800;color:#d4af37;margin-bottom:14px;line-height:1.25;text-shadow:0 1px 2px rgba(0,0,0,.6);flex-shrink:0;}
+  .rows{display:flex;flex-direction:column;}
+  .row{display:flex;justify-content:space-between;align-items:center;font-size:34px;padding:10px 0;border-bottom:1px solid rgba(212,175,55,.35);min-height:56px;}
+  .row span:first-child{color:#d4af37;font-weight:700;}
+  .row span:last-child{color:#fff;font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,.6);}
+  .price{margin-top:18px;text-align:center;font-size:44px;font-weight:800;color:#d4af37;background:rgba(212,175,55,.10);border:2px solid rgba(212,175,55,.55);padding:14px;border-radius:16px;text-shadow:0 1px 2px rgba(0,0,0,.6);flex-shrink:0;}
+</style>
+</head>
+<body>
+<div id="scaler"><div id="stage"><div id="card">
+  <div class="badge" id="statusBadge">—</div>
+  <div class="image-box"><img id="img" src="" alt="عقار"></div>
+  <div class="body">
+    <div class="title" id="title">—</div>
+    <div class="rows">
+      <div class="row"><span>الموقع</span><span id="location">—</span></div>
+      <div class="row"><span>المقاطعة</span><span id="district">—</span></div>
+      <div class="row"><span>رقم القطعة</span><span id="parcel">—</span></div>
+      <div class="row"><span>المساحة</span><span id="area">—</span></div>
+      <div class="row"><span>الواجهة</span><span id="frontage">—</span></div>
+      <div class="row"><span>النزال</span><span id="dispute">—</span></div>
+    </div>
+    <div class="price" id="price">—</div>
+  </div>
+</div></div></div>
+<script>
+const properties = ${json};
+const scaler=document.getElementById('scaler');
+function fitStage(){const s=Math.min(window.innerWidth/1080,window.innerHeight/1920);scaler.style.transform='scale('+s+')';scaler.style.left=((window.innerWidth-1080*s)/2)+'px';scaler.style.top=((window.innerHeight-1920*s)/2)+'px';}
+window.addEventListener('resize',fitStage);fitStage();
+const card=document.getElementById('card');const imgEl=document.getElementById('img');
+let index=0,busy=false,autoTimer=null,autoSeconds=9;
+function fill(i){const p=properties[i];document.getElementById('title').textContent=p.title;document.getElementById('location').textContent=p.location;document.getElementById('district').textContent=p.district;document.getElementById('parcel').textContent=p.parcel;document.getElementById('area').textContent=p.area;document.getElementById('frontage').textContent=p.frontage;document.getElementById('dispute').textContent=p.dispute;document.getElementById('statusBadge').textContent=p.status;document.getElementById('price').textContent=p.price;imgEl.src=p.image;}
+function flipTo(i){if(busy)return;busy=true;card.classList.remove('glow','flip-in','flip-out');void card.offsetWidth;card.classList.add('flip-out');setTimeout(()=>{fill(i);card.classList.remove('flip-out');void card.offsetWidth;card.classList.add('flip-in');setTimeout(()=>{card.classList.remove('flip-in');void card.offsetWidth;card.classList.add('glow');setTimeout(()=>card.classList.remove('glow'),2700);setTimeout(()=>{busy=false;},2800);},900);},700);}
+function startAuto(){stopAuto();autoTimer=setInterval(()=>{index=(index+1)%properties.length;flipTo(index);},autoSeconds*1000);}
+function stopAuto(){if(autoTimer){clearInterval(autoTimer);autoTimer=null;}}
+let ch=null;try{ch=new BroadcastChannel('overlay-control');}catch(e){}
+if(ch){ch.onmessage=e=>{const{type,payload}=e.data||{};if(type==='next'){index=(index+1)%properties.length;flipTo(index);}if(type==='prev'){index=(index-1+properties.length)%properties.length;flipTo(index);}if(type==='goto'){index=payload.index;flipTo(index);}if(type==='auto-start')startAuto();if(type==='auto-stop')stopAuto();if(type==='auto-speed'){autoSeconds=payload.seconds;if(autoTimer)startAuto();}if(type==='glow'){card.classList.remove('glow');void card.offsetWidth;card.classList.add('glow');setTimeout(()=>card.classList.remove('glow'),2700);}if(type==='update-data'){properties[index]={...properties[index],...payload};fill(index);}if(type==='update-image'){properties[index].image=payload.url;imgEl.src=payload.url;}if(type==='replace-all'){properties.length=0;payload.data.forEach(p=>properties.push(p));index=0;fill(0);flipTo(0);}};}
+fill(0);card.classList.add('flip-in');setTimeout(()=>{card.classList.remove('flip-in');card.classList.add('glow');setTimeout(()=>card.classList.remove('glow'),2700);},900);startAuto();
+<\/script>
+</body>
+</html>`;
+
+  const box = document.getElementById('codeBox');
+  box.textContent = finalCode;
+  box.style.display = 'block';
+  document.getElementById('codeActions').style.display = 'block';
+  box.scrollIntoView({ behavior: 'smooth' });
+  toast('📄 تم التوليد (' + data.length + ' بطاقة)');
+}
+
+/* ====== فتح المعاينة في نافذة جديدة (الحل المضمون) ====== */
+function openPreviewWindow() {
+  if (!finalCode) { toast('⚠️ ولّد الكود أولاً'); return; }
+  
+  // إنشاء نافذة جديدة
+  const newWindow = window.open('', '_blank');
+  if (!newWindow) {
+    toast('⚠️ يرجى السماح بالنوافذ المنبثقة (Pop-ups)');
+    return;
+  }
+  
+  // كتابة الكود بداخل النافذة
+  newWindow.document.open();
+  newWindow.document.write(finalCode);
+  newWindow.document.close();
+}
+
+/* ====== نسخ الكود ====== */
+function copyCode(){
+  const txt = document.getElementById('codeBox').textContent;
+  if (!txt) { toast('⚠️'); return; }
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(txt).then(() => toast('📋 تم النسخ')).catch(() => fallbackCopy(txt));
+  } else { fallbackCopy(txt); }
+}
+
+function fallbackCopy(text){
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed'; ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch(e){}
+  document.body.removeChild(ta);
+  if (ok) toast('📋 تم النسخ');
+  else { selectAllCode(); toast('⚠️ Ctrl+C'); }
+}
+
+function selectAllCode(){
+  const box = document.getElementById('codeBox');
+  if (!box.textContent) { toast('⚠️'); return; }
+  const range = document.createRange();
+  range.selectNodeContents(box);
+  const sel = window.getSelection();
+  sel.removeAllRanges(); sel.addRange(range);
+  toast('✅ Ctrl+C');
+}
+
+let toastTimer;
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* ====== بدء ====== */
+try {
+  renderSelect();
+  if (data.length > 0) { loadEditor(data[0]); preview(); }
+  updateStorageInfo();
+} catch(e) { console.error('init error:', e); }
+</script>
+</body>
+</html>
